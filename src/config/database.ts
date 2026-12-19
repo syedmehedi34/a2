@@ -1,16 +1,20 @@
 import { Pool } from "pg";
 import { env } from "./env.js";
 
+// Database connection pool
 const pool = new Pool({
   connectionString: env.database_url,
 });
 
+// Handle unexpected errors from idle database clients
 pool.on("error", (error) => {
-  console.error("Unexpected idle database client error:", error);
+  console.error("Unexpected database client error:", error);
 });
 
-export const initDB = async () => {
+// Initialize database tables
+export const initDB = async (): Promise<void> => {
   try {
+    // Users table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -24,6 +28,7 @@ export const initDB = async () => {
       );
     `);
 
+    // Events table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS events (
         id SERIAL PRIMARY KEY,
@@ -43,12 +48,12 @@ export const initDB = async () => {
           CHECK (price >= 0),
         organizer_id INT NOT NULL
           REFERENCES users(id),
-
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
 
+    // Bookings table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS bookings (
         id SERIAL PRIMARY KEY,
@@ -66,7 +71,8 @@ export const initDB = async () => {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
-    console.log("Database connected!");
+
+    console.log("Database connected successfully!");
   } catch (error) {
     console.error("Database initialization failed:", error);
     throw error;

@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
 import type { ZodType } from "zod";
 
 interface RequestSchemas {
@@ -7,36 +7,46 @@ interface RequestSchemas {
   params?: ZodType;
 }
 
+type RequestPart = "body" | "query" | "params";
+
+// In Express 5, req.query is a getter-only property,
+// so we overwrite it safely using Object.defineProperty
+const assignParsed = (req: Request, key: RequestPart, value: unknown): void => {
+  Object.defineProperty(req, key, {
+    value,
+    writable: true,
+    configurable: true,
+    enumerable: true,
+  });
+};
+
+// Validation middleware factory: validates body, query and params against Zod schemas
 export const validateRequest = ({
   body,
   query,
   params,
 }: RequestSchemas): RequestHandler => {
+  // Validation order: params first, so an invalid :id is caught before the body
+  const schemas: [RequestPart, ZodType | undefined][] = [
+    ["params", params],
+    ["query", query],
+    ["body", body],
+  ];
+
   return (req, _res, next) => {
-    if (body) {
-      const result = body.safeParse(req.body);
+    for (const [key, schema] of schemas) {
+      // Skip parts that have no schema defined
+      if (!schema) continue;
 
+      const result = schema.safeParse(req[key]);
+
+      // Forward the ZodError to the global error handler
       if (!result.success) {
         return next(result.error);
       }
 
-      req.body = result.data;
-    }
-
-    if (query) {
-      const result = query.safeParse(req.query);
-
-      if (!result.success) {
-        return next(result.error);
-      }
-    }
-
-    if (params) {
-      const result = params.safeParse(req.params);
-
-      if (!result.success) {
-        return next(result.error);
-      }
+      // Replace the raw input with the parsed data (coerced, defaulted, stripped)
+      assignParsed(req, key, result.data);
     }
 
     next();
