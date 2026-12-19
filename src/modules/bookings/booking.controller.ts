@@ -1,19 +1,32 @@
-import type { RequestHandler } from "express";
+// src/modules/bookings/booking.controller.ts
+import type { Request, RequestHandler } from "express";
+import AppError from "../../utils/app-error.js";
+import sendResponse from "../../utils/send-response.js";
 import type {
   CancelBookingParams,
   CreateBookingBody,
 } from "./booking.interface.js";
 import { bookingService } from "./booking.service.js";
-import sendResponse from "../../utils/send-response.js";
 
+// `authenticate` always runs before these handlers and sets req.user.
+// This helper narrows the type once, so services can simply accept a number.
+const getAuthUserId = (req: Request): number => {
+  if (!req.user) {
+    throw new AppError("Authentication required. Please log in.", 401);
+  }
+  return req.user.id;
+};
+
+// POST /api/v1/bookings
 const createBooking: RequestHandler<{}, {}, CreateBookingBody> = async (
   req,
   res,
 ) => {
   const newBooking = await bookingService.createBooking({
     payload: req.body,
-    attendeeId: req.user?.id,
+    attendeeId: getAuthUserId(req),
   });
+
   sendResponse(res, {
     statusCode: 201,
     success: true,
@@ -21,8 +34,11 @@ const createBooking: RequestHandler<{}, {}, CreateBookingBody> = async (
     data: newBooking,
   });
 };
+
+// GET /api/v1/bookings
 const getUserBookings: RequestHandler = async (req, res) => {
-  const bookings = await bookingService.getUserBookings(req.user?.id);
+  const bookings = await bookingService.getUserBookings(getAuthUserId(req));
+
   sendResponse(res, {
     statusCode: 200,
     success: true,
@@ -30,11 +46,14 @@ const getUserBookings: RequestHandler = async (req, res) => {
     data: bookings,
   });
 };
+
+// PATCH /api/v1/bookings/:id/cancel
 const cancelBooking: RequestHandler<CancelBookingParams> = async (req, res) => {
   const cancelledBooking = await bookingService.cancelBooking({
-    bookingId: Number(req.params.id),
-    userId: req.user?.id,
+    bookingId: Number(req.params.id), // already validated as a safe positive integer
+    userId: getAuthUserId(req),
   });
+
   sendResponse(res, {
     statusCode: 200,
     success: true,

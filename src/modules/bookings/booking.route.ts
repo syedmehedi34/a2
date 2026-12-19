@@ -1,3 +1,4 @@
+// src/modules/bookings/booking.route.ts
 import { Router } from "express";
 import authenticate from "../../middlewares/authenticate.js";
 import authorize from "../../middlewares/authorize.js";
@@ -7,7 +8,10 @@ import { bookingValidation } from "./booking.validation.js";
 
 const router = Router();
 
+// GET /api/v1/bookings - bookings of the logged-in user (any role)
 router.get("/", authenticate, bookingController.getUserBookings);
+
+// POST /api/v1/bookings - book tickets (attendee or organizer)
 router.post(
   "/",
   authenticate,
@@ -15,6 +19,8 @@ router.post(
   validateRequest(bookingValidation.createBookingSchema),
   bookingController.createBooking,
 );
+
+// PATCH /api/v1/bookings/:id/cancel - cancel own booking (any role)
 router.patch(
   "/:id/cancel",
   authenticate,
