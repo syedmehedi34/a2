@@ -5,10 +5,15 @@ import { ZodError } from "zod";
 import AppError from "../utils/app-error.js";
 import sendResponse from "../utils/send-response.js";
 
+// body-parser (used by express.json) attaches `type` and `status` to its errors
+const isBodyParseError = (err: unknown): boolean =>
+  typeof err === "object" &&
+  err !== null &&
+  "type" in err &&
+  err.type === "entity.parse.failed";
+
 // Centralized error handling middleware
 const globalErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  console.error("Application Error:", err);
-
   // Custom application errors
   if (err instanceof AppError) {
     return sendResponse(res, {
@@ -30,6 +35,18 @@ const globalErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     });
   }
 
+  // Malformed JSON body sent by the client (express.json parse failure)
+  if (isBodyParseError(err)) {
+    return sendResponse(res, {
+      statusCode: 400,
+      success: false,
+      message: "Invalid JSON body",
+    });
+  }
+
+  // Anything below this line is unexpected, so log it for debugging
+  console.error("Unexpected Error:", err);
+
   // Unexpected server errors (never expose internals)
   return sendResponse(res, {
     statusCode: 500,
@@ -39,10 +56,3 @@ const globalErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 
 export default globalErrorHandler;
-
-// sample use
-//  return sendResponse(res, {
-//     statusCode: 400,
-//     success: false,
-//     message: "Invalid JSON body",
-//   });
