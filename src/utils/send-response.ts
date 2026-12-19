@@ -1,14 +1,14 @@
 import type { Response } from "express";
 
-type TReponse<T> = {
+type TResponse<T> = {
   statusCode: number;
   success: boolean;
   message: string;
   data?: T;
-  error?: any;
+  error?: unknown;
 };
 
-const sendResponse = <T>(res: Response, response: TReponse<T>) => {
+const sendResponse = <T>(res: Response, response: TResponse<T>) => {
   const { statusCode, ...responseData } = response;
 
   return res.status(statusCode).json(responseData);

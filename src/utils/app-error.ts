@@ -1,3 +1,4 @@
+// src/utils/app-error.ts
 class AppError extends Error {
   public statusCode: number;
 
@@ -6,6 +7,8 @@ class AppError extends Error {
 
     this.name = "AppError";
     this.statusCode = statusCode;
+
+    Error.captureStackTrace(this, this.constructor);
   }
 }
 
