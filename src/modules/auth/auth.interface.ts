@@ -1,10 +1,13 @@
-// src / modules / auth / auth.interface.ts;
-import type z from "zod";
+// src/modules/auth/auth.interface.ts
+import type { z } from "zod";
+
+import type { USER_ROLES } from "./auth.constant.js";
 import type { authValidation } from "./auth.validation.js";
 
-export const USER_ROLES = ["attendee", "organizer"] as const;
+// Union type derived from the constant: "attendee" | "organizer"
 export type UserRole = (typeof USER_ROLES)[number];
 
+// Full database row (includes the password hash, so keep it internal)
 export interface IUser {
   id: number;
   name: string;
@@ -15,16 +18,18 @@ export interface IUser {
   updated_at: Date;
 }
 
-export interface ISignUpResponse extends Omit<IUser, "password"> {}
+// Safe version of a user that can be sent to clients
+export type IPublicUser = Omit<IUser, "password">;
+
+// Data needed to insert a new user (password must already be hashed)
+export type CreateUserInput = Pick<
+  IUser,
+  "name" | "email" | "password" | "role"
+>;
 
 export interface ISignInResponse {
   token: string;
-  user: {
-    id: number;
-    name: string;
-    email: string;
-    role: UserRole;
-  };
+  user: Pick<IUser, "id" | "name" | "email" | "role">;
 }
 
 export type TJwtPayload = z.infer<typeof authValidation.jwtPayloadSchema>;

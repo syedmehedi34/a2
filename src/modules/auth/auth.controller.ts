@@ -1,9 +1,11 @@
-// src/modules/auth/auth.route.ts
+// src/modules/auth/auth.controller.ts
 import type { RequestHandler } from "express";
+
+import sendResponse from "../../utils/send-response.js";
 import type { SignInBody, SignUpBody } from "./auth.interface.js";
 import { authService } from "./auth.service.js";
-import sendResponse from "../../utils/send-response.js";
 
+// POST /api/v1/auth/signup
 const signUpUser: RequestHandler<{}, {}, SignUpBody> = async (req, res) => {
   const user = await authService.signUpUser(req.body);
 
@@ -15,6 +17,7 @@ const signUpUser: RequestHandler<{}, {}, SignUpBody> = async (req, res) => {
   });
 };
 
+// POST /api/v1/auth/login
 const signInUser: RequestHandler<{}, {}, SignInBody> = async (req, res) => {
   const result = await authService.signInUser(req.body);
 

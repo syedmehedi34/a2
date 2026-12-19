@@ -1,3 +1,4 @@
+// src/middlewares/authorize.ts
 import type { RequestHandler } from "express";
 
 import type { UserRole } from "../modules/auth/auth.interface.js";

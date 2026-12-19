@@ -1,3 +1,4 @@
+// src/middlewares/global-error-handler.ts
 import type { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 
