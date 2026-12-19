@@ -1,0 +1,23 @@
+
+# Dependencies
+node_modules/
+
+# Compiled output
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Allow example environment file
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Editor settings
+.vscode/
+
+# TypeScript build cache
+*.tsbuildinfo

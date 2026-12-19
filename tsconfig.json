@@ -1,0 +1,100 @@
+
+{
+  "compilerOptions": {
+    // ==========================================
+    // ENVIRONMENT & JAVASCRIPT COMPATIBILITY
+    // ==========================================
+
+    // Determines the JavaScript version TypeScript generates.
+    // ESNext targets modern JavaScript features, which are supported
+    // by modern Node.js versions.
+    "target": "ESNext",
+
+    // Tells TypeScript to follow Node.js module conventions.
+    "module": "NodeNext",
+
+    // Includes Node.js type definitions so TypeScript understands
+    // Node-specific APIs and globals such as process, Buffer, and NodeJS.
+    "types": ["node"],
+
+
+    // ==========================================
+    // MODULE HANDLING & IMPORTS
+    // ==========================================
+
+    // Preserves regular import/export syntax in generated JavaScript
+    // and requires explicit type-only imports using `import type`.
+    // This avoids ambiguity between runtime imports and TypeScript types.
+    "verbatimModuleSyntax": true,
+
+    // Ensures each TypeScript file can be transpiled independently.
+    // Useful with tools like tsx that transpile files without performing
+    // full TypeScript type checking during execution.
+    "isolatedModules": true,
+
+    // Treats every non-declaration source file as a module,
+    // even if it doesn't contain an import or export statement.
+    // Prevents accidental global scope pollution between files.
+    "moduleDetection": "force",
+
+
+    // Helps catch typos in imports that exist only to execute code,
+    // such as importing a file responsible for loading environment variables.
+    "noUncheckedSideEffectImports": true,
+
+
+    // ==========================================
+    // PROJECT STRUCTURE & FILE ORGANIZATION
+    // ==========================================
+
+    "rootDir": "./src",
+    "outDir": "./dist",
+
+
+    // ==========================================
+    // TYPE CHECKING & CODE SAFETY
+    // ==========================================
+
+    // Enables a collection of strict type-checking rules, including
+    // noImplicitAny and strictNullChecks.
+    // Helps catch potential bugs and unsafe operations during development.
+    "strict": true,
+
+    // Adds undefined to the types of potentially missing array elements
+    // and index-signature property accesses.
+    // Forces us to handle cases where an accessed element or property
+    // might not actually exist.
+    "noUncheckedIndexedAccess": true,
+
+    // Makes optional properties behave more precisely.
+    // A property declared as `bio?: string` can be omitted,
+    // but cannot explicitly be assigned undefined unless
+    // `undefined` is included in its type.
+    "exactOptionalPropertyTypes": true,
+
+    // Skips checking declaration files (.d.ts) from dependencies.
+    "skipLibCheck": true,
+
+    // Enforces consistent file-name casing in imports.
+    "forceConsistentCasingInFileNames": true,
+
+
+    // ==========================================
+    // COMPILATION OUTPUT & DEBUGGING
+    // ==========================================
+
+    // Generates .js.map files alongside compiled JavaScript.
+    // These source maps connect generated JavaScript back to the original
+    // TypeScript source, making debugging easier.
+    "sourceMap": true,
+
+    // Prevents TypeScript from generating output files if compilation
+    // encounters errors. Helps avoid producing a new build from
+    // code that failed type checking.
+    "noEmitOnError": true
+  },
+
+
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}
