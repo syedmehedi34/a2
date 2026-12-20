@@ -9,20 +9,19 @@ const MAX_INT4 = 2_147_483_647;
 const ID_PATTERN = /^[1-9]\d*$/;
 
 const createBookingSchema = {
-  body: z
-    .object({
-      event_id: z
-        .number()
-        .int()
-        .positive("Event id must be a positive integer")
-        .max(MAX_INT4, "Event id is too large"),
-      tickets_booked: z
-        .number()
-        .int()
-        .positive("Tickets booked must be greater than 0")
-        .max(MAX_INT4, "Tickets booked is too large"),
-    })
-    .strict(),
+  // Unknown keys are stripped automatically by Zod (no .strict())
+  body: z.object({
+    event_id: z
+      .number()
+      .int()
+      .positive("Event id must be a positive integer")
+      .max(MAX_INT4, "Event id is too large"),
+    tickets_booked: z
+      .number()
+      .int()
+      .positive("Tickets booked must be greater than 0")
+      .max(MAX_INT4, "Tickets booked is too large"),
+  }),
 };
 
 const cancelBookingSchema = {

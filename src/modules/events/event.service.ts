@@ -1,39 +1,52 @@
+// src/modules/events/event.service.ts
 import AppError from "../../utils/app-error.js";
 import type {
   CreateEventBody,
-  GetEventsBody,
+  GetEventsQuery,
   IEvent,
   IEventWithOrganizer,
   UpdateEventBody,
 } from "./event.interface.js";
 import { eventRepository } from "./event.repository.js";
 
+/**
+ * Shared guard for update/delete.
+ * Order matters (per spec): 404 if the event is missing, then 403 if not the owner.
+ */
+const getOwnedEventOrThrow = async (
+  eventId: number,
+  organizerId: number,
+): Promise<IEvent> => {
+  const event = await eventRepository.findById(eventId);
+  if (!event) throw new AppError("Event not found", 404);
+  if (event.organizer_id !== organizerId) {
+    throw new AppError("You are not allowed to modify this event", 403);
+  }
+  return event;
+};
+
 const createEvent = async (
   payload: CreateEventBody,
-  organizerId: number | undefined,
+  organizerId: number,
 ): Promise<IEvent> => {
-  if (!organizerId) {
-    throw new AppError("Unauthorized", 401);
-  }
-  const newEvent = await eventRepository.createEvent(payload, organizerId);
-  if (!newEvent) throw new AppError("Event creation failed", 500);
-  return newEvent;
+  const event = await eventRepository.createEvent(payload, organizerId);
+  if (!event) throw new AppError("Event creation failed", 500);
+  return event;
 };
 
-const getEvents = async (payload: GetEventsBody): Promise<IEvent[]> => {
-  const events = await eventRepository.getEvents(payload);
-  return events;
-};
+const getEvents = (query: GetEventsQuery): Promise<IEvent[]> =>
+  eventRepository.getEvents(query);
 
 const getEventById = async (id: number): Promise<IEventWithOrganizer> => {
-  const event = await eventRepository.getEventById(id);
-  if (!event) throw new AppError("Event not found", 404);
+  const row = await eventRepository.findByIdWithOrganizer(id);
+  if (!row) throw new AppError("Event not found", 404);
 
-  const { organizer_name, organizer_email, ...eventData } = event;
+  // Move the flat JOIN columns into a nested `organizer` object.
+  const { organizer_name, organizer_email, ...event } = row;
   return {
-    ...eventData,
+    ...event,
     organizer: {
-      id: eventData.organizer_id,
+      id: event.organizer_id,
       name: organizer_name,
       email: organizer_email,
     },
@@ -47,39 +60,22 @@ const updateEvent = async ({
 }: {
   payload: UpdateEventBody;
   eventId: number;
-  organizerId: number | undefined;
+  organizerId: number;
 }): Promise<IEvent> => {
-  if (!organizerId) throw new AppError("Unauthorized", 401);
+  await getOwnedEventOrThrow(eventId, organizerId);
 
-  const event = await eventRepository.getEventById(eventId);
-  if (!event) throw new AppError("Event not found", 404);
+  const updatedEvent = await eventRepository.updateEvent(eventId, payload);
+  if (updatedEvent) return updatedEvent;
 
-  const checkOwnerOfEvent = event.organizer_id === organizerId;
-  if (!checkOwnerOfEvent) throw new AppError("Forbidden", 403);
-
-  if (Object.keys(payload).length === 0) {
-    throw new AppError("One field is required to update an event", 400);
-  }
-
-  let newAvailableSeats: number | null = null;
+  // Event existed a moment ago, so a miss means either the seat rule failed
+  // (new total < tickets sold) or the event was deleted concurrently.
   if (payload.total_seats !== undefined) {
-    const sold = await eventRepository.getSoldSeats(eventId);
-    newAvailableSeats = payload.total_seats - sold;
-    if (newAvailableSeats < 0) {
-      throw new AppError(
-        "Total seats cannot be less than tickets already sold",
-        400,
-      );
-    }
+    throw new AppError(
+      "Total seats cannot be less than tickets already sold",
+      400,
+    );
   }
-
-  const updatedEvent = await eventRepository.updateEvent(
-    payload,
-    eventId,
-    newAvailableSeats,
-  );
-  if (!updatedEvent) throw new AppError("Event not found", 404);
-  return updatedEvent;
+  throw new AppError("Event not found", 404);
 };
 
 const deleteEvent = async ({
@@ -87,23 +83,15 @@ const deleteEvent = async ({
   organizerId,
 }: {
   eventId: number;
-  organizerId: number | undefined;
+  organizerId: number;
 }): Promise<void> => {
-  if (!organizerId) throw new AppError("Unauthorized", 401);
+  await getOwnedEventOrThrow(eventId, organizerId);
 
-  const event = await eventRepository.getEventById(eventId);
-  if (!event) throw new AppError("Event not found", 404);
-
-  const checkOwnerOfEvent = event.organizer_id === organizerId;
-  if (!checkOwnerOfEvent) throw new AppError("Forbidden", 403);
-
-  const hasBookings = await eventRepository.hasConfirmedBookings(eventId);
-  if (hasBookings) {
+  const deleted =
+    await eventRepository.deleteEventIfNoConfirmedBookings(eventId);
+  if (!deleted) {
     throw new AppError("Cannot delete an event with confirmed bookings", 400);
   }
-
-  const deletedEvent = await eventRepository.deleteEvent(eventId);
-  if (!deletedEvent) throw new AppError("Event not found", 404);
 };
 
 export const eventService = {

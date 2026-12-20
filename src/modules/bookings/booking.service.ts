@@ -20,7 +20,7 @@ const createBooking = async ({
   attendeeId: number;
 }): Promise<IBooking> => {
   // 1. The event must exist
-  const event = await eventRepository.getEventById(payload.event_id);
+  const event = await eventRepository.findById(payload.event_id);
   if (!event) throw new AppError("Event not found", 404);
 
   // 2. Organizers cannot book their own events

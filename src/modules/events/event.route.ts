@@ -1,3 +1,4 @@
+// src/modules/events/event.route.ts
 import { Router } from "express";
 import { eventController } from "./event.controller.js";
 import authenticate from "../../middlewares/authenticate.js";
@@ -7,13 +8,7 @@ import { eventValidation } from "./event.validation.js";
 
 const router = Router();
 
-router.post(
-  "/",
-  authenticate,
-  authorize("organizer"),
-  validateRequest(eventValidation.createEventSchema),
-  eventController.createEvent,
-);
+// Public routes
 router.get(
   "/",
   validateRequest(eventValidation.getEventsSchema),
@@ -23,6 +18,15 @@ router.get(
   "/:id",
   validateRequest(eventValidation.getEventByIdSchema),
   eventController.getEventById,
+);
+
+// Organizer-only routes (ownership is verified in the service layer)
+router.post(
+  "/",
+  authenticate,
+  authorize("organizer"),
+  validateRequest(eventValidation.createEventSchema),
+  eventController.createEvent,
 );
 router.patch(
   "/:id",
