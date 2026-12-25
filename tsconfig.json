@@ -1,4 +1,3 @@
-
 {
   "compilerOptions": {
     // ==========================================
@@ -16,7 +15,6 @@
     // Includes Node.js type definitions so TypeScript understands
     // Node-specific APIs and globals such as process, Buffer, and NodeJS.
     "types": ["node"],
-
 
     // ==========================================
     // MODULE HANDLING & IMPORTS
@@ -37,11 +35,9 @@
     // Prevents accidental global scope pollution between files.
     "moduleDetection": "force",
 
-
     // Helps catch typos in imports that exist only to execute code,
     // such as importing a file responsible for loading environment variables.
     "noUncheckedSideEffectImports": true,
-
 
     // ==========================================
     // PROJECT STRUCTURE & FILE ORGANIZATION
@@ -49,7 +45,6 @@
 
     "rootDir": "./src",
     "outDir": "./dist",
-
 
     // ==========================================
     // TYPE CHECKING & CODE SAFETY
@@ -78,7 +73,6 @@
     // Enforces consistent file-name casing in imports.
     "forceConsistentCasingInFileNames": true,
 
-
     // ==========================================
     // COMPILATION OUTPUT & DEBUGGING
     // ==========================================
@@ -93,7 +87,6 @@
     // code that failed type checking.
     "noEmitOnError": true
   },
-
 
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist"]
