@@ -2,231 +2,420 @@
 
 A scalable, modular backend platform for managing community events, ticket reservations with seat-count inventory, and role-based event organization.
 
-|                     |                                                                  |
-| ------------------- | ---------------------------------------------------------------- |
-| **Live API**        | https://eventhive-api.onrender.com _(replace with your URL)_     |
-| **GitHub Repo**     | https://github.com/syedmehedi34/eventhive-api _(replace)_        |
-| **Interview Video** | https://drive.google.com/... or https://youtu.be/... _(replace)_ |
+| Resource              | Link                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Live API**          | [Your Live API URL](https://event-hive-a2-six.vercel.app/)                                                        |
+| **GitHub Repository** | [Your GitHub Repository](https://github.com/syedmehedi34/a2)                                                      |
+| **Interview Videos**  | [Your Interview Video Link](https://drive.google.com/drive/folders/1ocF--wcuYUiNmivnKam6-_o5IovqLpW5?usp=sharing) |
 
 ---
 
-## 📌 Overview
+## 📌 Project Overview
 
-<!--  -->
+EventHive is a backend platform that allows organizers to create and manage events while attendees can browse events, book tickets, and manage their bookings.
 
-EventHive lets **organizers** publish events with a fixed number of seats, and lets **attendees** (and other organizers) book tickets for them.
+The platform provides secure authentication, role-based authorization, and reliable seat inventory management.
 
-- Seat inventory is tracked per event (`total_seats` / `available_seats`).
-- Booking and cancelling update the seat count **atomically** in a single SQL statement, so an event can never be oversold, even under concurrent requests.
-- `total_price` is calculated inside PostgreSQL with `NUMERIC` arithmetic (no floating-point errors).
-- Authentication uses stateless JWT; authorization is role-based (`attendee`, `organizer`).
+### Key Features
 
-## 🛠️ Tech Stack
+- **Authentication:** Secure user registration and login using JWT.
+- **Role-Based Access Control:** Separate permissions for attendees and organizers.
+- **Event Management:** Organizers can create, update, and delete their own events.
+- **Event Discovery:** Public event listing with case-insensitive search.
+- **Ticket Booking:** Users can reserve tickets with automatic seat availability validation.
+- **Booking Management:** Users can view their booking history and cancel their own bookings.
+- **Seat Inventory:** Available seats are automatically updated after booking and cancellation.
+- **Atomic Operations:** Database operations prevent overselling and duplicate seat restoration.
+- **Data Integrity:** PostgreSQL constraints enforce important business rules at the database level.
 
-| Technology                  | Usage                                         |
-| --------------------------- | --------------------------------------------- |
-| Node.js (LTS 22.x / 24.x)   | Runtime                                       |
-| TypeScript (`strict: true`) | Language                                      |
-| Express.js 5.x              | Web framework                                 |
-| PostgreSQL + `pg` (Pool)    | Database, raw parameterized SQL only (no ORM) |
-| bcrypt                      | Password hashing (10 salt rounds)             |
-| jsonwebtoken                | JWT generation & verification                 |
-| Zod                         | Body / query / params validation              |
+---
 
-## 🏗️ Architecture
+## 🛠️ Technology Stack
 
-Feature-based modular structure with layers: **route → controller → service → repository**.
+| Technology                  | Purpose                     |
+| --------------------------- | --------------------------- |
+| Node.js (22.x / 24.x)       | Runtime environment         |
+| TypeScript (`strict: true`) | Type-safe development       |
+| Express.js 5.x              | Backend framework           |
+| PostgreSQL                  | Relational database         |
+| `pg` (Pool)                 | Database connection pooling |
+| bcrypt                      | Password hashing            |
+| jsonwebtoken                | JWT authentication          |
+| Zod                         | Request validation          |
 
-```
+**Database Approach:** Native PostgreSQL using parameterized SQL queries. No ORM is used.
+
+---
+
+## 🏗️ Project Architecture
+
+The project follows a feature-based modular architecture with a layered structure:
+
+**Route → Controller → Service → Repository**
+
+### Folder Structure
+
+```text
 src/
 ├── app.ts
 ├── server.ts
+│
 ├── config/
-│   ├── database.ts        # pg Pool
+│   ├── database.ts
 │   └── env.ts
+│
 ├── middlewares/
-│   ├── authenticate.ts    # JWT verification -> req.user
-│   ├── authorize.ts       # role-based access (RBAC)
-│   ├── validate-request.ts# Zod validation (params -> query -> body)
+│   ├── authenticate.ts
+│   ├── authorize.ts
+│   ├── validate-request.ts
 │   └── global-error-handler.ts
+│
 ├── utils/
-│   ├── app-error.ts       # custom AppError class
+│   ├── app-error.ts
 │   ├── jwt.ts
 │   └── send-response.ts
+│
 └── modules/
-    ├── auth/              # signup, login
-    ├── events/            # create, list/search, get, update, delete
-    └── bookings/          # book, my bookings, cancel
+    ├── auth/
+    │   ├── auth.route.ts
+    │   ├── auth.controller.ts
+    │   ├── auth.service.ts
+    │   └── auth.repository.ts
+    │
+    ├── events/
+    │   ├── event.route.ts
+    │   ├── event.controller.ts
+    │   ├── event.service.ts
+    │   └── event.repository.ts
+    │
+    └── bookings/
+        ├── booking.route.ts
+        ├── booking.controller.ts
+        ├── booking.service.ts
+        └── booking.repository.ts
 ```
 
-**Highlights**
+_Note: The structure above represents the architectural organization. Refer to the actual repository for the exact file and folder names._
 
-- Centralized error handling (`AppError`, `ZodError`, malformed JSON, unexpected errors). Stack traces and raw SQL errors are never exposed.
-- Every SQL query is parameterized (`$1, $2, ...`). User input is never concatenated into SQL.
-- Seat checks, seat updates and booking inserts are atomic (CTE statements), preventing overselling and double-cancel seat restoration.
-- The auth middleware accepts both `Authorization: Bearer <token>` and `Authorization: <token>`.
+### Architectural Highlights
+
+- **Modular Architecture:** Each feature has its own route, controller, service, and repository layers.
+- **Centralized Error Handling:** A custom `AppError` class and global error middleware handle application errors, Zod validation errors, malformed JSON, and unexpected exceptions.
+- **SQL Injection Prevention:** Every database operation uses parameterized SQL queries (`$1`, `$2`, etc.).
+- **Connection Pooling:** PostgreSQL connections are managed using `pg.Pool`.
+- **Secure Authentication:** JWT middleware verifies tokens and attaches the decoded user payload to `req.user`.
+- **Role-Based Authorization:** Dedicated middleware restricts protected operations based on user roles.
+- **Atomic Booking Operations:** Seat reservation and cancellation use atomic database operations to prevent overselling and duplicate seat restoration.
+- **Data Integrity:** PostgreSQL constraints enforce unique emails, valid roles, positive ticket quantities, and seat availability limits.
 
 ---
 
-## ⚙️ Setup Instructions
+## ⚙️ Installation & Setup
 
 ### 1. Prerequisites
 
-- Node.js 22.x or 24.x
-- A PostgreSQL database (local, or hosted on NeonDB / Supabase / Aiven)
+Make sure you have installed:
 
-### 2. Clone & install
+- Node.js 22.x or 24.x
+- npm
+- PostgreSQL database (local or hosted)
+- Git
+
+### 2. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/eventhive-api.git
+git clone gh repo clone syedmehedi34/a2
+
 cd eventhive-api
+
 npm install
 ```
 
-### 3. Environment variables
+### 3. Configure Environment Variables
 
-Copy `.env.example` to `.env` and fill in the values:
+Create a `.env` file in the project root.
+
+Use the following `.env.example` as a reference:
 
 ```env
-# .env.example
 PORT=5000
 DATABASE_URL=postgresql://user:password@host:5432/eventhive
-JWT_SECRET=change-this-to-a-long-random-string
+JWT_SECRET=your-super-secret-key
 JWT_EXPIRES_IN=7d
 ```
 
-| Variable         | Description                  |
-| ---------------- | ---------------------------- |
-| `PORT`           | Port the server listens on   |
-| `DATABASE_URL`   | PostgreSQL connection string |
-| `JWT_SECRET`     | Secret used to sign JWTs     |
-| `JWT_EXPIRES_IN` | Token lifetime, e.g. `7d`    |
+| Variable         | Description                      |
+| ---------------- | -------------------------------- |
+| `PORT`           | Server port                      |
+| `DATABASE_URL`   | PostgreSQL connection string     |
+| `JWT_SECRET`     | Secret key used to sign JWTs     |
+| `JWT_EXPIRES_IN` | JWT expiration time (e.g., `7d`) |
 
-### 4. Create the database tables
+**Important:** Never commit your actual `.env` file or expose database credentials and JWT secrets.
 
-Run the SQL below once (psql, or the SQL editor of Neon / Supabase):
+### 4. Database Setup
+
+Create a PostgreSQL database and execute the following SQL statements.
+
+#### Users Table
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
-  id SERIAL PRIMARY KEY,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  password TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'attendee' CHECK (role IN ('attendee', 'organizer')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS events (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  category TEXT NOT NULL,
-  date TIMESTAMPTZ NOT NULL,
-  location TEXT NOT NULL,
-  total_seats INTEGER NOT NULL CHECK (total_seats > 0),
-  available_seats INTEGER NOT NULL,
-  price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
-  organizer_id INTEGER NOT NULL REFERENCES users(id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CHECK (available_seats >= 0 AND available_seats <= total_seats)
-);
-
-CREATE TABLE IF NOT EXISTS bookings (
-  id SERIAL PRIMARY KEY,
-  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  attendee_id INTEGER NOT NULL REFERENCES users(id),
-  tickets_booked INTEGER NOT NULL CHECK (tickets_booked > 0),
-  total_price NUMERIC(12, 2) NOT NULL,
-  status TEXT NOT NULL DEFAULT 'confirmed' CHECK (status IN ('confirmed', 'cancelled')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'attendee'
+        CHECK (role IN ('attendee', 'organizer')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
-### 5. Run
+#### Events Table
+
+```sql
+CREATE TABLE IF NOT EXISTS events (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL,
+    category TEXT NOT NULL,
+    date TIMESTAMPTZ NOT NULL,
+    location TEXT NOT NULL,
+    total_seats INTEGER NOT NULL CHECK (total_seats > 0),
+    available_seats INTEGER NOT NULL,
+    price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+    organizer_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CHECK (
+        available_seats >= 0
+        AND available_seats <= total_seats
+    )
+);
+```
+
+#### Bookings Table
+
+```sql
+CREATE TABLE IF NOT EXISTS bookings (
+    id SERIAL PRIMARY KEY,
+    event_id INTEGER NOT NULL
+        REFERENCES events(id) ON DELETE CASCADE,
+    attendee_id INTEGER NOT NULL REFERENCES users(id),
+    tickets_booked INTEGER NOT NULL CHECK (tickets_booked > 0),
+    total_price NUMERIC(12, 2) NOT NULL,
+    status TEXT NOT NULL DEFAULT 'confirmed'
+        CHECK (status IN ('confirmed', 'cancelled')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+#### Automatic Updated Timestamp
+
+The following trigger function keeps `updated_at` synchronized whenever a record is updated.
+
+```sql
+CREATE OR REPLACE FUNCTION update_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER set_users_updated_at
+BEFORE UPDATE ON users
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at();
+
+CREATE TRIGGER set_events_updated_at
+BEFORE UPDATE ON events
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at();
+
+CREATE TRIGGER set_bookings_updated_at
+BEFORE UPDATE ON bookings
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at();
+```
+
+_Note: If your application already updates `updated_at` explicitly in every UPDATE query, the triggers are an alternative approach. Use one consistent approach in your actual implementation._
+
+### 5. Run the Application
 
 ```bash
-npm run dev      # development (watch mode)
-npm run build    # compile TypeScript
-npm start        # run the compiled build
+# Development mode
+npm run dev
+
+# Compile TypeScript
+npm run build
+
+# Start production server
+npm start
 ```
 
-The API is then available at `http://localhost:5000/api/v1`.
+The API will be available at:
+
+```text
+http://localhost:8001/api/v1
+```
 
 ---
 
-## 👥 Roles & Permissions
+## 👥 User Roles & Permissions
 
-| Role        | Allowed actions                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `attendee`  | Register/login, browse & search events, book tickets, view own bookings, cancel own bookings                             |
-| `organizer` | Everything an attendee can do, **except booking their own events** (403), plus create / update / delete their own events |
+EventHive supports two user roles:
+
+| Role        | Permissions                                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `attendee`  | Register, login, browse events, book tickets, view booking history, and cancel own bookings.                      |
+| `organizer` | All attendee permissions except booking their own events, plus creating, updating, and deleting their own events. |
+
+### Authorization Rules
+
+- Only organizers can create events.
+- Organizers can modify or delete only their own events.
+- Both attendees and organizers can book tickets.
+- Organizers cannot book their own events.
+- Users can access and cancel only their own bookings.
+
+---
 
 ## 🔐 Authentication
 
-Protected endpoints expect a JWT in the `Authorization` header. Both formats work:
+EventHive uses JSON Web Tokens (JWT) for stateless authentication.
 
+### JWT Payload
+
+```json
+{
+  "id": 1,
+  "role": "organizer"
+}
 ```
+
+### Authorization Header
+
+Protected endpoints accept both formats:
+
+```http
 Authorization: Bearer <JWT_TOKEN>
+```
+
+Or:
+
+```http
 Authorization: <JWT_TOKEN>
 ```
 
-JWT payload: `{ "id": <user id>, "role": "<role>" }`
+### Authentication & Authorization Responses
 
-- Missing / malformed / expired / invalid token → **401**
-- Valid token but wrong role → **403**
-- For `:id` routes: resource not found → **404** is checked before ownership → **403**
+| Condition                                   | HTTP Status      |
+| ------------------------------------------- | ---------------- |
+| Missing or invalid token                    | 401 Unauthorized |
+| Expired token                               | 401 Unauthorized |
+| Insufficient role permission                | 403 Forbidden    |
+| Resource does not exist                     | 404 Not Found    |
+| Resource exists but belongs to another user | 403 Forbidden    |
 
-## 📦 Response Format
+For resource-specific operations, resource existence is checked before ownership authorization.
 
-**Success**
+---
+
+## 📦 API Response Format
+
+All API responses follow a consistent structure.
+
+### Success Response
 
 ```json
-{ "success": true, "message": "Operation description", "data": {} }
+{
+  "success": true,
+  "message": "Operation description",
+  "data": {}
+}
 ```
 
-**Error**
+### Validation Error Response
 
 ```json
 {
   "success": false,
   "message": "Validation Error",
-  "errors": [{ "field": "tickets_booked", "message": "Must be at least 1" }]
+  "errors": [
+    {
+      "field": "tickets_booked",
+      "message": "Must be at least 1"
+    }
+  ]
 }
 ```
 
-The `errors` array is present for validation failures only.
+### Business Rule Error Response
 
-**Status codes:** `200` OK · `201` Created · `400` Bad Request · `401` Unauthorized · `403` Forbidden · `404` Not Found · `409` Conflict · `500` Internal Server Error
+```json
+{
+  "success": false,
+  "message": "Insufficient available seats for this event"
+}
+```
+
+### HTTP Status Codes
+
+| Status | Description                                   |
+| ------ | --------------------------------------------- |
+| 200    | Successful GET, PATCH, or DELETE              |
+| 201    | Resource successfully created                 |
+| 400    | Validation failure or business rule violation |
+| 401    | Missing, expired, or invalid JWT              |
+| 403    | Insufficient permissions                      |
+| 404    | Requested resource not found                  |
+| 409    | Duplicate email or conflicting resource state |
+| 500    | Unexpected server error                       |
+
+Stack traces, database credentials, and raw SQL errors are never exposed in API responses.
 
 ---
 
-## 📚 API Documentation
+# 📚 API Documentation
 
-Base URL: `/api/v1`
+**Base URL:**
 
-| #   | Method | Endpoint               | Access                                 |
-| --- | ------ | ---------------------- | -------------------------------------- |
-| 1   | POST   | `/auth/signup`         | Public                                 |
-| 2   | POST   | `/auth/login`          | Public                                 |
-| 3   | POST   | `/events`              | Organizer                              |
-| 4   | GET    | `/events` (`?search=`) | Public                                 |
-| 5   | GET    | `/events/:id`          | Public                                 |
-| 6   | PATCH  | `/events/:id`          | Organizer (owner)                      |
-| 7   | DELETE | `/events/:id`          | Organizer (owner)                      |
-| 8   | POST   | `/bookings`            | Any authenticated user                 |
-| 9   | GET    | `/bookings`            | Any authenticated user                 |
-| 10  | PATCH  | `/bookings/:id/cancel` | Any authenticated user (booking owner) |
+```text
+/api/v1
+```
+
+### API Endpoint Overview
+
+| #   | Method | Endpoint               | Access            |
+| --- | ------ | ---------------------- | ----------------- |
+| 1   | POST   | `/auth/signup`         | Public            |
+| 2   | POST   | `/auth/login`          | Public            |
+| 3   | POST   | `/events`              | Organizer         |
+| 4   | GET    | `/events`              | Public            |
+| 5   | GET    | `/events/:id`          | Public            |
+| 6   | PATCH  | `/events/:id`          | Organizer (Owner) |
+| 7   | DELETE | `/events/:id`          | Organizer (Owner) |
+| 8   | POST   | `/bookings`            | Authenticated     |
+| 9   | GET    | `/bookings`            | Authenticated     |
+| 10  | PATCH  | `/bookings/:id/cancel` | Booking Owner     |
+
+All protected endpoints require a valid JWT in the `Authorization` header.
 
 ---
+
+## 🔹 Authentication Module
 
 ### 1. User Registration
 
-`POST /api/v1/auth/signup` · **Public**
+**Endpoint:** `POST /api/v1/auth/signup`
 
-`role` is optional (`attendee` | `organizer`), defaults to `attendee`.
+**Access:** Public
+
+**Request Body:**
 
 ```json
 {
@@ -237,7 +426,11 @@ Base URL: `/api/v1`
 }
 ```
 
-**201 Created**
+The `role` field is optional and defaults to `attendee`.
+
+Accepted roles: `attendee`, `organizer`.
+
+**Success Response — 201 Created:**
 
 ```json
 {
@@ -254,26 +447,36 @@ Base URL: `/api/v1`
 }
 ```
 
-**Errors:** `400` validation failure · `409` email already registered
+**Error Responses:**
 
----
+- `400` — Validation failure.
+- `409` — Email already registered.
+
+Passwords are hashed before being stored and are never returned in responses.
 
 ### 2. User Login
 
-`POST /api/v1/auth/login` · **Public**
+**Endpoint:** `POST /api/v1/auth/login`
+
+**Access:** Public
+
+**Request Body:**
 
 ```json
-{ "email": "sarah@eventhive.com", "password": "securePassword123" }
+{
+  "email": "sarah@eventhive.com",
+  "password": "securePassword123"
+}
 ```
 
-**200 OK**
+**Success Response — 200 OK:**
 
 ```json
 {
   "success": true,
   "message": "Login successful",
   "data": {
-    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "token": "<JWT_TOKEN>",
     "user": {
       "id": 1,
       "name": "Sarah Connor",
@@ -284,13 +487,28 @@ Base URL: `/api/v1`
 }
 ```
 
-**Errors:** `400` validation failure · `401` invalid email or password (same message for both)
+**Error Responses:**
+
+- `400` — Validation failure.
+- `401` — Invalid email or password. The same message is used for both cases.
 
 ---
 
+## 🔹 Events Module
+
 ### 3. Create Event
 
-`POST /api/v1/events` · **Organizer only** · Header: `Authorization`
+**Endpoint:** `POST /api/v1/events`
+
+**Access:** Organizer only.
+
+**Headers:**
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+**Request Body:**
 
 ```json
 {
@@ -304,7 +522,7 @@ Base URL: `/api/v1`
 }
 ```
 
-**201 Created**
+**Success Response — 201 Created:**
 
 ```json
 {
@@ -327,21 +545,34 @@ Base URL: `/api/v1`
 }
 ```
 
-`organizer_id` is taken from the JWT, never from the body. `available_seats` starts equal to `total_seats`.
+**Business Rules:**
 
-**Errors:** `400` validation failure · `401` missing/invalid token · `403` not an organizer
+- `organizer_id` is extracted from the authenticated JWT payload.
+- `available_seats` is initialized to `total_seats`.
+- Only organizers can create events.
 
----
+**Error Responses:** `400`, `401`, `403`.
 
-### 4. Get All Events (with optional search)
+### 4. Get All Events (With Optional Search)
 
-`GET /api/v1/events` or `GET /api/v1/events?search=TypeScript` · **Public**
+**Endpoint:** `GET /api/v1/events`
 
-- `search` (optional): case-insensitive partial match (`ILIKE`) on `title` or `description`.
-- Ordered by `created_at` descending (newest first).
-- An empty result returns `200` with `"data": []`.
+**Access:** Public.
 
-**200 OK**
+**Optional Query Parameter:**
+
+```text
+GET /api/v1/events?search=TypeScript
+```
+
+**Search Rules:**
+
+- Case-insensitive partial search using PostgreSQL `ILIKE`.
+- Searches both `title` and `description`.
+- Events are ordered by `created_at` descending.
+- If no events match, returns `200 OK` with an empty array.
+
+**Success Response — 200 OK:**
 
 ```json
 {
@@ -366,13 +597,19 @@ Base URL: `/api/v1`
 }
 ```
 
----
+### 5. Get Single Event by ID
 
-### 5. Get Single Event
+**Endpoint:** `GET /api/v1/events/:id`
 
-`GET /api/v1/events/:id` · **Public**
+**Access:** Public.
 
-**200 OK**
+**Example:**
+
+```text
+GET /api/v1/events/1
+```
+
+**Success Response — 200 OK:**
 
 ```json
 {
@@ -400,23 +637,53 @@ Base URL: `/api/v1`
 }
 ```
 
-**Errors:** `400` invalid id · `404` event not found
+**Error Responses:**
 
----
+- `400` — Invalid event ID.
+- `404` — Event not found.
 
 ### 6. Update Event
 
-`PATCH /api/v1/events/:id` · **Organizer who created the event** · Header: `Authorization`
+**Endpoint:** `PATCH /api/v1/events/:id`
 
-Updatable fields: `title`, `description`, `category`, `date`, `location`, `total_seats`, `price` (at least one required). Only the fields sent are changed.
+**Access:** Organizer who created the event.
 
-```json
-{ "title": "TypeScript Masterclass", "total_seats": 60 }
+**Headers:**
+
+```http
+Authorization: Bearer <JWT_TOKEN>
 ```
 
-**Seat adjustment rule:** when `total_seats` is sent, `available_seats = new_total_seats - confirmed tickets sold`. If that value would be negative, the request is rejected with `400`. If `total_seats` is not sent, `available_seats` is unchanged. Changing `price` affects future bookings only.
+**Updatable Fields:**
 
-**200 OK**
+- `title`
+- `description`
+- `category`
+- `date`
+- `location`
+- `total_seats`
+- `price`
+
+At least one field is required. Only the fields provided in the request body are updated.
+
+**Request Body:**
+
+```json
+{
+  "title": "TypeScript Masterclass",
+  "total_seats": 60
+}
+```
+
+**Seat Adjustment Rules:**
+
+- When `total_seats` is updated, confirmed tickets already sold are counted.
+- `available_seats` becomes `new_total_seats - confirmed_tickets_sold`.
+- If the new total is lower than the number of confirmed tickets sold, the update is rejected with `400`.
+- If `total_seats` is not provided, `available_seats` remains unchanged.
+- Updating the event price affects future bookings only. Existing booking prices remain unchanged.
+
+**Success Response — 200 OK:**
 
 ```json
 {
@@ -439,43 +706,86 @@ Updatable fields: `title`, `description`, `category`, `date`, `location`, `total
 }
 ```
 
-**Errors:** `400` validation failure / empty body / `total_seats` below tickets sold · `401` · `403` not the owner · `404` event not found
+**Error Responses:**
 
----
+- `400` — Validation failure, empty body, or total seats below tickets sold.
+- `401` — Missing or invalid token.
+- `403` — Not the event owner.
+- `404` — Event not found.
 
 ### 7. Delete Event
 
-`DELETE /api/v1/events/:id` · **Organizer who created the event** · Header: `Authorization`
+**Endpoint:** `DELETE /api/v1/events/:id`
 
-An event with any `confirmed` booking cannot be deleted. Remaining `cancelled` bookings are removed with it (`ON DELETE CASCADE`).
+**Access:** Organizer who created the event.
 
-**200 OK**
+**Headers:**
 
-```json
-{ "success": true, "message": "Event deleted successfully", "data": null }
+```http
+Authorization: Bearer <JWT_TOKEN>
 ```
 
-**Errors:** `400` event has confirmed bookings · `401` · `403` not the owner · `404` event not found
+**Business Rules:**
+
+- An event cannot be deleted if it has any confirmed bookings.
+- If confirmed bookings exist, the API returns `400 Bad Request`.
+- Cancelled bookings are automatically deleted with the event through the foreign key cascade rule.
+
+**Success Response — 200 OK:**
+
+```json
+{
+  "success": true,
+  "message": "Event deleted successfully",
+  "data": null
+}
+```
+
+**Error Responses:**
+
+- `400` — Event has confirmed bookings.
+- `401` — Missing or invalid token.
+- `403` — Not the event owner.
+- `404` — Event not found.
 
 ---
 
+## 🔹 Bookings Module
+
 ### 8. Book Event Tickets
 
-`POST /api/v1/bookings` · **Authenticated (attendee or organizer)** · Header: `Authorization`
+**Endpoint:** `POST /api/v1/bookings`
 
-```json
-{ "event_id": 1, "tickets_booked": 2 }
+**Access:** Any authenticated user (attendee or organizer).
+
+**Headers:**
+
+```http
+Authorization: Bearer <JWT_TOKEN>
 ```
 
-Rules (checked in this order):
+**Request Body:**
 
-1. Event not found → `404`
-2. Caller is the event's organizer → `403`
-3. Event date already passed → `400`
-4. `available_seats < tickets_booked` → `400`
-5. `total_price = event.price * tickets_booked`; seats are decremented and the booking is created as `confirmed`.
+```json
+{
+  "event_id": 1,
+  "tickets_booked": 2
+}
+```
 
-**201 Created**
+**Business Rules:**
+
+1. The requested event must exist.
+2. Organizers cannot book their own events.
+3. Events that have already passed cannot be booked.
+4. Sufficient available seats must exist.
+5. Total price is calculated as `event.price × tickets_booked`.
+6. Available seats are decremented when the booking is successfully created.
+7. The booking status is initialized as `confirmed`.
+
+Seat validation, seat decrement, and booking creation must be performed atomically.
+
+**Success Response — 201 Created:**
 
 ```json
 {
@@ -494,17 +804,33 @@ Rules (checked in this order):
 }
 ```
 
-**Errors:** `400` validation failure / insufficient seats / event already passed · `401` · `403` organizer booking own event · `404` event not found
+**Error Responses:**
 
----
+- `400` — Validation failure, insufficient seats, or event already passed.
+- `401` — Missing or invalid token.
+- `403` — Organizer attempting to book their own event.
+- `404` — Event not found.
 
-### 9. Get My Bookings
+### 9. Get User Bookings
 
-`GET /api/v1/bookings` · **Any authenticated user** · Header: `Authorization`
+**Endpoint:** `GET /api/v1/bookings`
 
-Returns only the caller's bookings, newest first. An empty list returns `200` with `"data": []`.
+**Access:** Any authenticated user.
 
-**200 OK**
+**Headers:**
+
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+**Business Rules:**
+
+- Returns only bookings belonging to the authenticated user.
+- Results are ordered by `created_at` descending.
+- Event information is included as a nested object.
+- An empty booking history returns `200 OK` with an empty array.
+
+**Success Response — 200 OK:**
 
 ```json
 {
@@ -528,23 +854,39 @@ Returns only the caller's bookings, newest first. An empty list returns `200` wi
 }
 ```
 
-**Errors:** `401` missing/invalid token
+**Error Responses:**
 
----
+- `401` — Missing or invalid token.
 
 ### 10. Cancel Booking
 
-`PATCH /api/v1/bookings/:id/cancel` · **Any authenticated user who owns the booking** · Header: `Authorization`
+**Endpoint:** `PATCH /api/v1/bookings/:id/cancel`
 
-Rules (checked in this order):
+**Access:** Any authenticated user who owns the booking.
 
-1. Booking not found → `404`
-2. Booking belongs to another user → `403`
-3. Already cancelled → `409`
-4. Event date already passed → `400`
-5. Status becomes `cancelled` and `tickets_booked` is added back to the event's `available_seats` (atomically).
+**Headers:**
 
-**200 OK**
+```http
+Authorization: Bearer <JWT_TOKEN>
+```
+
+**Example:**
+
+```text
+PATCH /api/v1/bookings/1/cancel
+```
+
+**Business Rules:**
+
+1. The booking must exist.
+2. The authenticated user must own the booking.
+3. Already cancelled bookings cannot be cancelled again.
+4. Bookings cannot be cancelled after the event has passed.
+5. The booking status changes to `cancelled`.
+6. The reserved tickets are returned to the event's available seat inventory.
+7. Booking cancellation and seat restoration must happen atomically.
+
+**Success Response — 200 OK:**
 
 ```json
 {
@@ -563,27 +905,90 @@ Rules (checked in this order):
 }
 ```
 
-**Errors:** `400` invalid id / event already passed · `401` · `403` booking belongs to another user · `404` booking not found · `409` already cancelled
+**Error Responses:**
+
+- `400` — Invalid ID or event already passed.
+- `401` — Missing or invalid token.
+- `403` — Booking belongs to another user.
+- `404` — Booking not found.
+- `409` — Booking already cancelled.
 
 ---
 
 ## 🧪 Testing
 
-A Postman collection that checks all 10 endpoints (status codes, response shape, business rules) is included: `EventHive.postman_collection.json`.
+The project includes a Postman collection for API testing.
 
-1. Import it into Postman.
-2. Set the `base_url` collection variable (e.g. `http://localhost:5000`).
-3. Right-click the collection → **Run collection**.
+**Collection File:** `EventHive.postman_collection.json`
+
+### How to Run Tests
+
+1. Open Postman.
+2. Import `EventHive.postman_collection.json`.
+3. Set the `base_url` collection variable.
+
+For local development:
+
+```text
+http://localhost:5000
+```
+
+For production:
+
+```text
+https://eventhive-api.onrender.com
+```
+
+4. Register and log in to obtain authentication tokens.
+5. Run the collection to test the available endpoints.
+
+The collection can be used to verify endpoint responses, authentication, authorization, validation, and booking-related business rules.
+
+_The test coverage described here should match the actual requests and assertions included in the Postman collection._
+
+---
+
+## 🚀 Deployment
+
+The backend is deployed using **[Render / Railway / Vercel]**, with PostgreSQL hosted on **[NeonDB / Supabase / Aiven]**.
+
+**Production API Base URL:**
+
+```text
+https://event-hive-a2-six.vercel.app/api/v1
+```
+
+**Live API:**
+
+[Open EventHive API](https://event-hive-a2-six.vercel.app/)
+
+---
 
 ## 🎤 Technical Interview Video
 
-📹 **Video link:** https://drive.google.com/... or https://youtu.be/... _(replace)_
+As part of the assignment requirements, a technical interview video has been recorded covering two selected backend development topics.
 
-Questions answered:
+**Video Link:** [Add Your Google Drive or YouTube Link Here]
 
-1. _(write the first question you chose)_
-2. _(write the second question you chose)_
+### Questions Answered
 
-## 👤 Author
+1. [Write the first selected interview question]
+2. [Write the second selected interview question]
 
-**Your Name** · your.email@example.com · [GitHub](https://github.com/yourusername)
+The video is shared through Google Drive with public link access or YouTube as an unlisted video.
+
+---
+
+## 👨‍💻 Author
+
+**Syed Mehedi Hasan**
+
+- **GitHub:** [@syedmehedi34](https://github.com/syedmehedi34)
+- **LinkedIn:** [Syed Mehedi Hasan](https://www.linkedin.com/in/syedmehedi34/)
+- **Email:** syedmehedi34@gmail.com
+
+---
+
+## 📄 License
+
+This project was developed as part of a backend development assignment for educational purposes.
