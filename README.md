@@ -12,6 +12,8 @@ A scalable, modular backend platform for managing community events, ticket reser
 
 ## 📌 Overview
 
+<!--  -->
+
 EventHive lets **organizers** publish events with a fixed number of seats, and lets **attendees** (and other organizers) book tickets for them.
 
 - Seat inventory is tracked per event (`total_seats` / `available_seats`).
